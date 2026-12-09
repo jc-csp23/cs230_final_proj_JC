@@ -4,7 +4,7 @@ CS 230 Final Project
 Name: Joseph Chacon
 Section: 6
 Dataset: NASA Fireballs
-App URL: https://cs230finalproject26.streamlit.app/
+App URL:https://cs230finalprojectchacon.streamlit.app/ 
 Description: Interactive exploration of fireball frequency, impact energy, and geographic distribution. This app's 
 intended audience is astronomy students what are curious about fireball occurrences, power, and trend in occurrence over time. 
 One of my questions focus on where have the fireballs occurred, the second focuses on how fireball frequency changed over time, 
@@ -71,6 +71,7 @@ else:
 #        else:
 #            yearly_counts[year] = 1
 #--------My version----------------------------------------
+#[LOOP VS PANDAS] IDENTIFY AND EXPLAIN
     for year in range(year_range[0],year_range[1]+1):
         yearly_counts[year]=0
     for year in filtered_df["year"]:
@@ -141,3 +142,59 @@ else:
     st.pyplot(plt)
 #Question 3: Map. My code
 st.header("Where do fireballs occur?")
+st.write("Explore the geographic distribution of recorded fireballs.")
+
+# Remove records with missing coordinates or impact energy
+map_df = df.dropna(subset=["lat", "lon", "impact-e"])
+
+# Create a slider for minimum impact energy
+max_energy = float(map_df["impact-e"].max())
+
+min_energy = st.slider(
+    "Minimum impact energy (kilotons of TNT)",
+    0.0,
+    max_energy,
+    0.0
+)
+
+# Filter the data based on the selected energy
+filtered_map_df = map_df[map_df["impact-e"] >= min_energy]
+
+st.write("Number of fireballs displayed:", len(filtered_map_df))
+
+# Set the starting position of the map
+view_state = pdk.ViewState(
+    latitude=0,
+    longitude=0,
+    zoom=1,
+    pitch=0
+)
+
+# Create the markers
+layer = pdk.Layer(
+    "ScatterplotLayer",
+    data=filtered_map_df,
+    get_position="[lon, lat]",
+    get_radius=50000,
+    get_color=[255, 100, 0, 180],
+    pickable=True
+)
+
+# Display information when hovering over a marker
+tooltip = {
+    "html": "Date: {date}<br>Impact Energy: {impact-e} kt",
+    "style": {
+        "backgroundColor": "black",
+        "color": "white"
+    }
+}
+
+# Create the map
+fireball_map = pdk.Deck(
+    layers=[layer],
+    initial_view_state=view_state,
+    tooltip=tooltip
+)
+
+# Display the map
+st.pydeck_chart(fireball_map)
